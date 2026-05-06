@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>THE VAULT - Password Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #000000 0%, #0a0a0a 100%);
+        }
+
+        /* ===== LIQUID GLASS EFFECT ===== */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 0 20px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+        }
+
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 
+                0 0 30px rgba(255, 255, 255, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+        }
+
+        /* ===== HISTORY PANEL ===== */
+        .history-panel {
+            width: 220px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            border-radius: 16px;
+        }
+
+        .history-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+            margin-bottom: 10px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex: 1;
+            padding-right: 8px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 3px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+            animation: slideInLeft 0.4s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .history-text {
+            flex: 1;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .history-copy-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            font-size: 12px;
+        }
+
+        .history-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+        }
+
+        .history-copy-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .main-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100%;
+        }
+
+        .central-panel {
+            width: 100%;
+            max-width: 550px;
+            padding: 50px 40px;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 35px;
+            animation: fadeInScale 0.6s ease-out;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ===== TITLE ===== */
+        .title {
+            text-align: center;
+            font-size: 42px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 
+                0 0 30px rgba(255, 255, 255, 0.8),
+                0 0 60px rgba(255, 255, 255, 0.4);
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% {
+                text-shadow: 
+                    0 0 30px rgba(255, 255, 255, 0.8),
+                    0 0 60px rgba(255, 255, 255, 0.4);
+            }
+            50% {
+                text-shadow: 
+                    0 0 40px rgba(255, 255, 255, 0.9),
+                    0 0 80px rgba(255, 255, 255, 0.6);
+            }
+        }
+
+        /* ===== PASSWORD SECTION ===== */
+        .password-section {
+            display: flex;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .password-display {
+            flex: 1;
+            padding: 18px 28px;
+            font-size: 16px;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            word-break: break-all;
+            overflow-y: auto;
+            max-height: 120px;
+            transition: all 0.3s ease;
+        }
+
+        .password-display::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .password-display::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .password-display::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+
+        .copy-button {
+            padding: 0 24px;
+            min-width: 50px;
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                0 0 20px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .copy-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 0 30px rgba(255, 255, 255, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .copy-button:active {
+            transform: translateY(0);
+            box-shadow: 
+                0 0 15px rgba(255, 255, 255, 0.08),
+                inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        /* ===== SLIDER SECTION ===== */
+        .slider-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .slider-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+
+        .slider-container {
+            position: relative;
+            padding: 8px 0;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.2));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            box-shadow: 
+                0 0 25px rgba(255, 255, 255, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 
+                0 0 35px rgba(255, 255, 255, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 0 40px rgba(255, 255, 255, 0.6),
+                inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            box-shadow: 
+                0 0 25px rgba(255, 255, 255, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 
+                0 0 35px rgba(255, 255, 255, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        /* ===== GENERATE BUTTON ===== */
+        .generate-button {
+            padding: 18px 40px;
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 
+                0 0 30px rgba(255, 255, 255, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            transition: left 0.4s ease;
+            pointer-events: none;
+        }
+
+        .generate-button:hover {
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 
+                0 0 50px rgba(255, 255, 255, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .generate-button:hover::before {
+            left: 100%;
+        }
+
+        .generate-button:active {
+            transform: translateY(-1px);
+            box-shadow: 
+                0 0 20px rgba(255, 255, 255, 0.15),
+                inset 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .generate-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== NOTIFICATION ===== */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 14px 22px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+            animation: slideDown 0.3s ease-out;
+            z-index: 1000;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+
+        .notification.hide {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            body {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .history-panel {
+                width: 100%;
+                height: auto;
+                max-height: 150px;
+                flex-direction: row;
+            }
+
+            .history-list {
+                flex-direction: row;
+                gap: 8px;
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+
+            .history-item {
+                flex-shrink: 0;
+                min-width: 150px;
+            }
+
+            .main-container {
+                flex: 1;
+            }
+
+            .title {
+                font-size: 32px;
+            }
+
+            .central-panel {
+                padding: 35px 30px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 15px;
+                gap: 10px;
+            }
+
+            .history-panel {
+                padding: 15px;
+            }
+
+            .title {
+                font-size: 24px;
+                letter-spacing: 2px;
+            }
+
+            .central-panel {
+                padding: 30px 20px;
+                gap: 25px;
+                max-width: 100%;
+            }
+
+            .password-display {
+                padding: 14px 20px;
+                font-size: 14px;
+            }
+
+            .generate-button {
+                padding: 15px 30px;
+                font-size: 14px;
+                letter-spacing: 1px;
+            }
+
+            .history-item {
+                min-width: 120px;
+            }
+
+            .history-text {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- History Panel -->
+    <div class="history-panel glass">
+        <div class="history-title">History</div>
+        <div class="history-list" id="historyList"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="central-panel glass">
+            <!-- Title -->
+            <div class="title">THE VAULT</div>
+
+            <!-- Password Section -->
+            <div class="password-section">
+                <div class="password-display glass-pill" id="passwordDisplay">••••••</div>
+                <button class="copy-button glass-pill" id="copyButton" title="Copy to clipboard">📋</button>
+            </div>
+
+            <!-- Slider Section -->
+            <div class="slider-section">
+                <div class="slider-label">
+                    <span>Password Length</span>
+                    <span class="slider-value" id="lengthValue">12</span>
+                </div>
+                <div class="slider-container">
+                    <input type="range" id="lengthSlider" min="6" max="7000" value="12">
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button class="generate-button glass-pill" id="generateButton">Generate</button>
+        </div>
+    </div>
+
+    <script>
+        // Character set for password generation
+        const CHAR_SET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+        // State management
+        const state = {
+            currentPassword: '',
+            passwordHistory: [],
+            maxHistory: 5
+        };
+
+        // DOM Elements
+        const passwordDisplay = document.getElementById('passwordDisplay');
+        const copyButton = document.getElementById('copyButton');
+        const lengthSlider = document.getElementById('lengthSlider');
+        const lengthValue = document.getElementById('lengthValue');
+        const generateButton = document.getElementById('generateButton');
+        const historyList = document.getElementById('historyList');
+
+        // Event Listeners
+        lengthSlider.addEventListener('input', (e) => {
+            lengthValue.textContent = e.target.value;
+        });
+
+        generateButton.addEventListener('click', generatePassword);
+        copyButton.addEventListener('click', copyToClipboard);
+
+        // Generate random password
+        function generatePassword() {
+            generateButton.disabled = true;
+            const length = parseInt(lengthSlider.value);
+
+            // Use requestAnimationFrame to prevent blocking for large passwords
+            requestAnimationFrame(() => {
+                let password = '';
+                for (let i = 0; i < length; i++) {
+                    password += CHAR_SET.charAt(Math.floor(Math.random() * CHAR_SET.length));
+                }
+
+                state.currentPassword = password;
+                passwordDisplay.textContent = password;
+
+                // Add to history
+                addToHistory(password);
+
+                // Re-enable button
+                generateButton.disabled = false;
+            });
+        }
+
+        // Add password to history
+        function addToHistory(password) {
+            state.passwordHistory.unshift(password);
+            if (state.passwordHistory.length > state.maxHistory) {
+                state.passwordHistory.pop();
+            }
+            renderHistory();
+        }
+
+        // Render history list
+        function renderHistory() {
+            historyList.innerHTML = '';
+            state.passwordHistory.forEach((pwd, index) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <span class="history-text">${pwd.substring(0, 15)}${pwd.length > 15 ? '...' : ''}</span>
+                    <button class="history-copy-btn" onclick="copyHistoryPassword('${pwd.replace(/'/g, "\\'")}')">📋</button>
+                `;
+                historyList.appendChild(item);
+            });
+        }
+
+        // Copy history password
+        window.copyHistoryPassword = function(password) {
+            navigator.clipboard.writeText(password).then(() => {
+                showNotification('Copied to clipboard!');
+            }).catch(() => {
+                showNotification('Failed to copy');
+            });
+        };
+
+        // Copy current password to clipboard
+        function copyToClipboard() {
+            if (!state.currentPassword) {
+                showNotification('Generate a password first!');
+                return;
+            }
+
+            navigator.clipboard.writeText(state.currentPassword).then(() => {
+                showNotification('✓ Copied to clipboard!');
+                // Visual feedback
+                const originalText = copyButton.textContent;
+                copyButton.textContent = '✓';
+                setTimeout(() => {
+                    copyButton.textContent = originalText;
+                }, 1500);
+            }).catch(() => {
+                showNotification('✗ Failed to copy');
+            });
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.classList.add('hide');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 2500);
+        }
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            generatePassword();
+        });
+
+        // Prevent zoom gestures on mobile
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
